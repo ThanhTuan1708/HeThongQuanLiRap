@@ -13,7 +13,8 @@ const { startBookingMaintenance } = require('./services/booking.service');
 dotenv.config();
 
 // Kiểm tra biến môi trường bắt buộc trước khi chạy
-const REQUIRED_ENV = ['MONGO_URI', 'JWT_SECRET'];
+// MONGO_URI không bắt buộc: mặc định mongodb://127.0.0.1:27017/QuanLiRapChieuPhim (xem config/db.js)
+const REQUIRED_ENV = ['JWT_SECRET'];
 const missingEnv = REQUIRED_ENV.filter((key) => !process.env[key]);
 if (missingEnv.length > 0) {
     console.error(`Thiếu biến môi trường: ${missingEnv.join(', ')}. Xem file .env.example.`);
