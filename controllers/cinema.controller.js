@@ -1,14 +1,15 @@
 const Cinema = require('../models/cinema');
 const { sendSuccess, sendError } = require('../utils/response');
+const { escapeRegex } = require('../utils/query');
 
 // GET /cinemas
 exports.getCinemas = async (req, res, next) => {
     try {
         const { city, district, status } = req.query;
         const query = {};
-        if (city) query.city = { $regex: city, $options: 'i' };
-        if (district) query.district = { $regex: district, $options: 'i' };
-        if (status) query.status = status;
+        if (city) query.city = { $regex: escapeRegex(city), $options: 'i' };
+        if (district) query.district = { $regex: escapeRegex(district), $options: 'i' };
+        if (status) query.status = String(status);
 
         const cinemas = await Cinema.find(query).sort({ name: 1 });
         sendSuccess(res, { cinemas });
@@ -44,7 +45,7 @@ exports.updateCinema = async (req, res, next) => {
         const cinema = await Cinema.findByIdAndUpdate(
             req.params.cinemaId,
             req.body,
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
         if (!cinema) return sendError(res, 'Chi nhánh không tồn tại.', 404);
         sendSuccess(res, { cinema }, 'Cinema updated');
@@ -59,7 +60,7 @@ exports.deleteCinema = async (req, res, next) => {
         const cinema = await Cinema.findByIdAndUpdate(
             req.params.cinemaId,
             { status: 'inactive' },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!cinema) return sendError(res, 'Chi nhánh không tồn tại.', 404);
         sendSuccess(res, { cinema }, 'Cinema deactivated');

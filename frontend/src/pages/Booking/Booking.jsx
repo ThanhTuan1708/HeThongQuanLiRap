@@ -29,7 +29,7 @@ const Booking = () => {
 
                 setShowtime(showtimeResponse.data?.showtime || null);
                 setSeats(seatsResponse.data?.seats || []);
-            } catch (err) {
+            } catch {
                 setError('Không thể tải sơ đồ ghế. Suất chiếu có thể không tồn tại.');
             } finally {
                 setLoading(false);

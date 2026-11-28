@@ -6,7 +6,11 @@ dotenv.config();
 const { Movie, Cinema, Room, SeatType, Showtime } = require('./models');
 
 const mongoURI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/QuanLiRapChieuPhim';
-const tmdbApiKey = process.env.TMDB_API_KEY || '85ce3e966ce8917dc12524ebb5715a06';
+const tmdbApiKey = process.env.TMDB_API_KEY;
+if (!tmdbApiKey) {
+    console.error('Thiếu TMDB_API_KEY. Đăng ký key miễn phí tại https://www.themoviedb.org/settings/api rồi thêm vào file .env');
+    process.exit(1);
+}
 const tmdbLanguage = process.env.TMDB_LANGUAGE || 'vi-VN';
 const tmdbImageBaseUrl = process.env.TMDB_IMAGE_BASE_URL || 'https://image.tmdb.org/t/p/w500';
 const tmdbUpcomingRegion = process.env.TMDB_UPCOMING_REGION || '';
@@ -165,12 +169,12 @@ async function ensureCinema() {
         { code: 'LOTTE_HCM_Q1' },
         {
             code: 'LOTTE_HCM_Q1',
-            name: 'Lotte Cinema TP.HCM',
+            name: 'CinemaMAX TP.HCM',
             city: 'TP.HCM',
             district: 'Quan 1',
             address: 'Khu vực trung tâm TP.HCM',
-            phone: '1900-6017',
-            email: 'support@lottecinemavn.com',
+            phone: '1900 1234',
+            email: 'hotro@cinemamax.vn',
             timezone: 'Asia/Ho_Chi_Minh',
             description: 'Dữ liệu phim đồng bộ từ TMDB, lịch chiếu được tạo tự động cho hệ thống đặt vé.',
             location: { type: 'Point', coordinates: [106.7009, 10.7769] },

@@ -2,19 +2,22 @@ const SeatLock = require('../models/seatLock');
 const Ticket = require('../models/ticket');
 const Booking = require('../models/booking');
 const { sendSuccess, sendError } = require('../utils/response');
-
-const LOCK_DURATION_MINUTES = 5;
+const { SEAT_LOCK_MINUTES } = require('../config/booking');
+const {
+    normalizeSeatCodes,
+    getBookableShowtime,
+    assertSeatsExist
+} = require('../services/booking.service');
 
 // POST /showtimes/:showtimeId/seat-locks
 exports.lockSeats = async (req, res, next) => {
     try {
         const { showtimeId } = req.params;
-        const { seatCodes } = req.body;
         const userId = req.user._id;
+        const seatCodes = normalizeSeatCodes(req.body.seatCodes);
 
-        if (!seatCodes || seatCodes.length === 0) {
-            return sendError(res, 'Vui lòng chọn ít nhất 1 ghế.', 400);
-        }
+        const { room } = await getBookableShowtime(showtimeId);
+        assertSeatsExist(room, seatCodes);
 
         const now = new Date();
 
@@ -23,7 +26,7 @@ exports.lockSeats = async (req, res, next) => {
             showtime: showtimeId,
             seatCode: { $in: seatCodes },
             status: { $in: ['active', 'used'] }
-        });
+        }).select('seatCode');
         if (soldTickets.length > 0) {
             const soldCodes = soldTickets.map(t => t.seatCode);
             return sendError(res, `Ghế đã được bán: ${soldCodes.join(', ')}`, 409);
@@ -57,13 +60,22 @@ exports.lockSeats = async (req, res, next) => {
             status: 'locked',
             expiresAt: { $gt: now },
             user: { $ne: userId }
-        });
+        }).select('seatCode');
         if (existingLocks.length > 0) {
             const lockedCodes = existingLocks.map(l => l.seatCode);
             return sendError(res, `Ghế đang được giữ bởi người khác: ${lockedCodes.join(', ')}`, 409);
         }
 
-        // Xóa lock cũ của user này cho suất chiếu này
+        // Dọn lock đã hết hạn của các ghế này (TTL index của MongoDB chỉ chạy ~60s/lần,
+        // nếu không xóa, unique index sẽ chặn việc giữ lại ghế vừa hết hạn)
+        await SeatLock.deleteMany({
+            showtime: showtimeId,
+            seatCode: { $in: seatCodes },
+            status: 'locked',
+            expiresAt: { $lte: now }
+        });
+
+        // Xóa lock cũ (chưa chuyển thành booking) của user này cho suất chiếu này
         await SeatLock.deleteMany({
             showtime: showtimeId,
             user: userId,
@@ -71,7 +83,7 @@ exports.lockSeats = async (req, res, next) => {
         });
 
         // Tạo lock mới
-        const expiresAt = new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000);
+        const expiresAt = new Date(Date.now() + SEAT_LOCK_MINUTES * 60 * 1000);
         const locks = seatCodes.map(seatCode => ({
             showtime: showtimeId,
             seatCode,
@@ -87,9 +99,9 @@ exports.lockSeats = async (req, res, next) => {
             seatCodes
         }, 'Seats locked successfully');
     } catch (err) {
-        // Duplicate key = ghế đã bị lock
+        // Duplicate key = ghế vừa bị người khác giữ (race condition)
         if (err.code === 11000) {
-            return sendError(res, 'Một hoặc nhiều ghế đã được giữ.', 409);
+            return sendError(res, 'Một hoặc nhiều ghế vừa được người khác giữ. Vui lòng chọn ghế khác.', 409);
         }
         next(err);
     }
@@ -99,7 +111,7 @@ exports.lockSeats = async (req, res, next) => {
 exports.unlockSeats = async (req, res, next) => {
     try {
         const { showtimeId } = req.params;
-        const { seatCodes } = req.body;
+        const seatCodes = normalizeSeatCodes(req.body?.seatCodes);
         const userId = req.user._id;
 
         await SeatLock.deleteMany({

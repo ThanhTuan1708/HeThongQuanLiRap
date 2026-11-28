@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, MapPin, Film, Clock } from 'lucide-react';
 import api from '../../api/axios';
+import { getUpcomingDateKeys, parseDateKey, toLocalDateKey } from '../../utils/date';
 import usePageTitle from '../../hooks/usePageTitle';
 import './Ticketing.css';
 
@@ -17,7 +18,7 @@ const Ticketing = () => {
     const [loading, setLoading] = useState({ cinemas: true, showtimes: false });
     
     // Selection States
-    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const [selectedDate, setSelectedDate] = useState(() => toLocalDateKey());
     const [selectedCity, setSelectedCity] = useState('all');
     const [selectedCinema, setSelectedCinema] = useState(null);
     const [selectedMovie, setSelectedMovie] = useState(null);
@@ -39,15 +40,11 @@ const Ticketing = () => {
 
     // Generate next 14 days
     const dates = useMemo(() => {
-        return Array.from({ length: 14 }).map((_, index) => {
-            const date = new Date();
-            date.setDate(date.getDate() + index);
-            return date.toISOString().split('T')[0];
-        });
+        return getUpcomingDateKeys(14);
     }, []);
 
     const formatDateTab = (dateString) => {
-        const date = new Date(dateString);
+        const date = parseDateKey(dateString);
         const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
         const isToday = date.toDateString() === new Date().toDateString();
         return {
@@ -78,7 +75,7 @@ const Ticketing = () => {
         const fetchShowtimes = async () => {
             setLoading(prev => ({ ...prev, showtimes: true }));
             try {
-                const res = await api.get(`/showtimes?date=${selectedDate}`);
+                const res = await api.get(`/showtimes?date=${selectedDate}&upcoming=true`);
                 setAllShowtimes(res.data?.showtimes || []);
             } catch (err) {
                 console.error('Lỗi khi tải suất chiếu', err);

@@ -22,7 +22,7 @@ const ComingSoon = () => {
                 const response = await api.get(`/movies?${query.toString()}`);
                 setMovies(response?.data?.movies || []);
                 setError('');
-            } catch (err) {
+            } catch {
                 setError('Không thể tải danh sách phim sắp chiếu. Vui lòng thử lại sau.');
             } finally {
                 setLoading(false);

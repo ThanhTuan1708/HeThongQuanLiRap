@@ -52,6 +52,16 @@ ticketSchema.pre('save', function () {
     }
 });
 
-ticketSchema.index({ showtime: 1, seatCode: 1 }, { unique: true });
+// Mỗi ghế của 1 suất chiếu chỉ có tối đa 1 vé còn hiệu lực.
+// Vé đã hủy/hết hạn không chặn việc bán lại ghế đó.
+ticketSchema.index(
+    { showtime: 1, seatCode: 1 },
+    {
+        unique: true,
+        name: 'showtime_seat_active_unique',
+        partialFilterExpression: { status: { $in: ['active', 'used'] } }
+    }
+);
+ticketSchema.index({ booking: 1 });
 
 module.exports = mongoose.model('Ticket', ticketSchema);

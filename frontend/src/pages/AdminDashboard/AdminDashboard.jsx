@@ -115,7 +115,7 @@ const AdminDashboard = () => {
                 api.get('/cinemas'),
                 api.get('/rooms'),
                 api.get('/seat-types?all=true'),
-                api.get('/showtimes'),
+                api.get('/showtimes?includeCancelled=true'),
                 api.get('/promotions'),
                 api.get('/admin/bookings?limit=50'),
                 api.get('/admin/revenue'),
@@ -523,13 +523,13 @@ const AdminDashboard = () => {
             {!loading ? (
                 <>
                     <div className="admin-tabs">
-                        {tabs.map(({ key, label, icon: Icon }) => (
+                        {tabs.map(({ key, label, icon: TabIcon }) => (
                             <button
                                 key={key}
                                 className={`admin-tab ${activeTab === key ? 'active' : ''}`}
                                 onClick={() => setActiveTab(key)}
                             >
-                                <Icon size={16} /> {label}
+                                <TabIcon size={16} /> {label}
                             </button>
                         ))}
                     </div>

@@ -96,7 +96,7 @@ exports.updatePromotion = async (req, res, next) => {
         const promotion = await Promotion.findByIdAndUpdate(
             req.params.promotionId,
             req.body,
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
         if (!promotion) return sendError(res, 'Khuyến mãi không tồn tại.', 404);
         sendSuccess(res, { promotion }, 'Promotion updated');
@@ -110,7 +110,7 @@ exports.deletePromotion = async (req, res, next) => {
         const promotion = await Promotion.findByIdAndUpdate(
             req.params.promotionId,
             { status: 'inactive' },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!promotion) return sendError(res, 'Khuyến mãi không tồn tại.', 404);
         sendSuccess(res, { promotion }, 'Promotion deactivated');

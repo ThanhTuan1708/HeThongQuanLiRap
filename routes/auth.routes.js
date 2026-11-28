@@ -5,15 +5,18 @@ const { protect } = require('../middleware/auth');
 const { register, login, getMe, logout } = require('../controllers/auth.controller');
 
 router.post('/register', [
-    body('fullName').notEmpty().withMessage('Tên là bắt buộc'),
-    body('email').isEmail().withMessage('Email không hợp lệ'),
-    body('password').isLength({ min: 6 }).withMessage('Mật khẩu tối thiểu 6 ký tự'),
+    body('fullName').isString().trim().notEmpty().withMessage('Tên là bắt buộc')
+        .isLength({ max: 100 }).withMessage('Tên tối đa 100 ký tự'),
+    body('email').isString().trim().isEmail().withMessage('Email không hợp lệ'),
+    body('password').isString().isLength({ min: 6, max: 128 }).withMessage('Mật khẩu từ 6 đến 128 ký tự'),
+    body('phone').optional({ values: 'falsy' }).isString().trim()
+        .matches(/^[0-9+\s-]{8,15}$/).withMessage('Số điện thoại không hợp lệ'),
     validate
 ], register);
 
 router.post('/login', [
-    body('email').isEmail().withMessage('Email không hợp lệ'),
-    body('password').notEmpty().withMessage('Mật khẩu là bắt buộc'),
+    body('email').isString().trim().isEmail().withMessage('Email không hợp lệ'),
+    body('password').isString().notEmpty().withMessage('Mật khẩu là bắt buộc'),
     validate
 ], login);
 

@@ -1,33 +1,31 @@
 const Movie = require('../models/movie');
 const { sendSuccess, sendError } = require('../utils/response');
+const { escapeRegex, parsePagination, buildPagination } = require('../utils/query');
 
 // GET /movies
 exports.getMovies = async (req, res, next) => {
     try {
-        const { page = 1, limit = 10, search, status, genre } = req.query;
+        const { search, status, genre } = req.query;
+        const pagination = parsePagination(req.query);
         const query = {};
 
         if (search) {
-            query.title = { $regex: search, $options: 'i' };
+            query.title = { $regex: escapeRegex(String(search).trim()), $options: 'i' };
         }
-        if (status) query.status = status;
-        if (genre) query.genre = { $in: [genre] };
+        if (status) query.status = String(status);
+        if (genre) query.genre = { $in: [String(genre)] };
 
-        const movies = await Movie.find(query)
-            .sort({ releaseDate: -1 })
-            .skip((page - 1) * limit)
-            .limit(parseInt(limit));
-
-        const total = await Movie.countDocuments(query);
+        const [movies, total] = await Promise.all([
+            Movie.find(query)
+                .sort({ releaseDate: -1, _id: 1 })
+                .skip(pagination.skip)
+                .limit(pagination.limit),
+            Movie.countDocuments(query)
+        ]);
 
         sendSuccess(res, {
             movies,
-            pagination: {
-                page: parseInt(page),
-                limit: parseInt(limit),
-                total,
-                totalPages: Math.ceil(total / limit)
-            }
+            pagination: buildPagination(pagination, total)
         });
     } catch (err) {
         next(err);
@@ -61,7 +59,7 @@ exports.updateMovie = async (req, res, next) => {
         const movie = await Movie.findByIdAndUpdate(
             req.params.movieId,
             req.body,
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
         if (!movie) return sendError(res, 'Phim không tồn tại.', 404);
         sendSuccess(res, { movie }, 'Movie updated');
@@ -76,7 +74,7 @@ exports.deleteMovie = async (req, res, next) => {
         const movie = await Movie.findByIdAndUpdate(
             req.params.movieId,
             { status: 'ended' },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!movie) return sendError(res, 'Phim không tồn tại.', 404);
         sendSuccess(res, { movie }, 'Movie deleted (soft)');

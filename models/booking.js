@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 
 const bookingSchema = new mongoose.Schema({
     user: {
@@ -49,13 +50,16 @@ const bookingSchema = new mongoose.Schema({
     timestamps: true
 });
 
-// Tự tạo booking code
+// Tự tạo booking code: BK + yyyymmdd + 6 ký tự ngẫu nhiên (tránh trùng khi nhiều đơn/ngày)
 bookingSchema.pre('save', async function () {
     if (!this.bookingCode) {
         const date = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+        const random = crypto.randomBytes(3).toString('hex').toUpperCase();
         this.bookingCode = `BK${date}${random}`;
     }
 });
+
+bookingSchema.index({ user: 1, createdAt: -1 });
+bookingSchema.index({ showtime: 1, status: 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);
