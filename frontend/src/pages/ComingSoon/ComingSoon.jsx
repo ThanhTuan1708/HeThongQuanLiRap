@@ -22,7 +22,7 @@ const ComingSoon = () => {
                 const response = await api.get(`/movies?${query.toString()}`);
                 setMovies(response?.data?.movies || []);
                 setError('');
-            } catch (err) {
+            } catch {
                 setError('Khong the tai danh sach phim sap chieu. Vui long thu lai sau.');
             } finally {
                 setLoading(false);

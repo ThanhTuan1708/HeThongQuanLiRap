@@ -106,6 +106,14 @@ const Checkout = () => {
     const [promotionMessage, setPromotionMessage] = useState('');
     const [applyingPromotion, setApplyingPromotion] = useState(false);
 
+    // Danh sách booking cần thanh toán: từ giỏ hàng (state) hoặc từ URL khi cổng thanh toán redirect về
+    const getBookingIds = useCallback(() => {
+        if (location.state?.bookingIds?.length) return location.state.bookingIds;
+        const fromQuery = searchParams.get('bookings');
+        if (fromQuery) return fromQuery.split(',').filter(Boolean);
+        return [bookingId];
+    }, [bookingId, location.state, searchParams]);
+
     const fetchTickets = useCallback(async (bIds) => {
         try {
             // Fetch tickets for all bookings
@@ -116,7 +124,7 @@ const Checkout = () => {
                     if (response?.data?.tickets) {
                         allTickets.push(...response.data.tickets);
                     }
-                } catch (e) {
+                } catch {
                     // ignore individual errors
                 }
             }
@@ -128,7 +136,7 @@ const Checkout = () => {
 
     const fetchBooking = useCallback(async () => {
         try {
-            const bIds = location.state?.bookingIds || [bookingId];
+            const bIds = getBookingIds();
             const fetchedBookings = [];
             let allPaid = true;
 
@@ -148,7 +156,8 @@ const Checkout = () => {
             setPromotionCode(fetchedBookings[0]?.promotionCode || '');
             setError('');
 
-            if (allPaid || searchParams.get('payment') === 'success') {
+            // Chỉ tin trạng thái từ server, không tin tham số ?payment=success trên URL
+            if (fetchedBookings.length > 0 && allPaid) {
                 await fetchTickets(fetchedBookings.map(b => b._id));
             }
         } catch (err) {
@@ -156,7 +165,7 @@ const Checkout = () => {
         } finally {
             setLoading(false);
         }
-    }, [bookingId, location.state, searchParams, fetchTickets]);
+    }, [getBookingIds, fetchTickets]);
 
     useEffect(() => {
         fetchBooking();
@@ -218,7 +227,7 @@ const Checkout = () => {
 </head>
 <body>
     <main class="ticket">
-        <p class="muted">Lotte Cinema</p>
+        <p class="muted">CinemaMAX</p>
         <h1>${escapeHtml(movieTitle)}</h1>
         <p class="muted">Mã đơn hàng: ${escapeHtml(ticketBooking.bookingCode)}</p>
         <div class="qr">${createQrSvgMarkup(ticket.qrCode)}</div>
@@ -277,7 +286,7 @@ const Checkout = () => {
     const handlePayment = async () => {
         setProcessing(true);
         try {
-            const bIds = location.state?.bookingIds || [bookingId];
+            const bIds = getBookingIds();
             const response = await api.post('/payments/create', {
                 bookingIds: bIds,
                 provider: paymentProvider
@@ -307,8 +316,10 @@ const Checkout = () => {
     if (bookings.length === 0) return null;
 
     const paymentStatus = searchParams.get('payment');
-    const isPaid = bookings.every(b => b.status === 'paid') || paymentStatus === 'success';
-    const isCancelled = bookings.some(b => b.status === 'cancelled');
+    const isPaid = bookings.every(b => b.status === 'paid');
+    const paymentFailed = paymentStatus === 'failed' && !isPaid;
+    const isCancelled = bookings.some(b => b.status === 'cancelled' || b.status === 'expired');
+    const isExpired = bookings.some(b => b.status === 'expired');
 
     const totalSubtotal = bookings.reduce((sum, b) => sum + (b.subtotal || 0), 0);
     const totalDiscount = bookings.reduce((sum, b) => sum + (b.discountAmount || 0), 0);
@@ -323,7 +334,10 @@ const Checkout = () => {
                     ) : isCancelled ? (
                         <AlertCircle size={50} className="text-danger mb-2" style={{ margin: '0 auto' }} />
                     ) : null}
-                    <h2>{isPaid ? 'Thanh Toán Thành Công' : isCancelled ? 'Đơn Hàng Đã Hủy' : 'Thông Tin Thanh Toán'}</h2>
+                    <h2>{isPaid ? 'Thanh Toán Thành Công' : isExpired ? 'Đơn Hàng Đã Hết Hạn' : isCancelled ? 'Đơn Hàng Đã Hủy' : 'Thông Tin Thanh Toán'}</h2>
+                    {paymentFailed && !isCancelled && (
+                        <p className="text-danger mt-1">Thanh toán chưa thành công. Vui lòng thử lại.</p>
+                    )}
                     <p className="text-gray mt-1">Mã đơn hàng: <strong className="text-white">{bookings.length > 1 ? 'Nhiều đơn hàng' : primaryBooking.bookingCode}</strong></p>
                 </div>
 

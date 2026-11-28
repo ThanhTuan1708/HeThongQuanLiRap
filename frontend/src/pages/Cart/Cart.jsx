@@ -19,7 +19,7 @@ const Cart = () => {
 
     const handleRemove = async (bookingId) => {
         try {
-            await api.put(`/bookings/${bookingId}/cancel`);
+            await api.patch(`/bookings/${bookingId}/cancel`);
             await fetchCart();
         } catch (error) {
             console.error('Lỗi khi xóa vé:', error);

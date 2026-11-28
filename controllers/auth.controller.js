@@ -12,7 +12,8 @@ const generateToken = (id) => {
 // POST /auth/register
 exports.register = async (req, res, next) => {
     try {
-        const { fullName, email, password, phone } = req.body;
+        const { fullName, password, phone } = req.body;
+        const email = String(req.body.email).trim().toLowerCase();
 
         // Kiểm tra email đã tồn tại
         const existingUser = await User.findOne({ email });
@@ -20,7 +21,7 @@ exports.register = async (req, res, next) => {
             return sendError(res, 'Email đã được sử dụng.', 409);
         }
 
-        const user = await User.create({ fullName, email, password, phone });
+        const user = await User.create({ fullName: String(fullName).trim(), email, password, phone });
 
         sendSuccess(res, {
             user: {
@@ -38,7 +39,8 @@ exports.register = async (req, res, next) => {
 // POST /auth/login
 exports.login = async (req, res, next) => {
     try {
-        const { email, password } = req.body;
+        const { password } = req.body;
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
 
         if (!email || !password) {
             return sendError(res, 'Vui lòng nhập email và mật khẩu.', 400);
@@ -49,9 +51,13 @@ exports.login = async (req, res, next) => {
             return sendError(res, 'Email hoặc mật khẩu không đúng.', 401);
         }
 
-        const isMatch = await user.matchPassword(password);
+        const isMatch = await user.matchPassword(String(password));
         if (!isMatch) {
             return sendError(res, 'Email hoặc mật khẩu không đúng.', 401);
+        }
+
+        if (!user.isActive) {
+            return sendError(res, 'Tài khoản đã bị vô hiệu hóa.', 403);
         }
 
         const accessToken = generateToken(user._id);

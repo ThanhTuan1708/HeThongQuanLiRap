@@ -53,13 +53,18 @@ exports.createRoom = async (req, res, next) => {
 // PUT /rooms/:roomId (admin)
 exports.updateRoom = async (req, res, next) => {
     try {
-        const { cinemaId, ...updateData } = req.body;
+        const { cinemaId, totalSeats, ...updateData } = req.body;
         if (cinemaId) updateData.cinema = cinemaId;
+
+        // findByIdAndUpdate không chạy hook pre('save') -> tự tính lại tổng số ghế
+        if (Array.isArray(updateData.seatLayout)) {
+            updateData.totalSeats = updateData.seatLayout.filter((seat) => seat.isActive !== false).length;
+        }
 
         const room = await Room.findByIdAndUpdate(
             req.params.roomId,
             updateData,
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
         if (!room) return sendError(res, 'Phòng không tồn tại.', 404);
         sendSuccess(res, { room }, 'Room updated');
@@ -74,7 +79,7 @@ exports.deleteRoom = async (req, res, next) => {
         const room = await Room.findByIdAndUpdate(
             req.params.roomId,
             { status: 'inactive' },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!room) return sendError(res, 'Phòng không tồn tại.', 404);
         sendSuccess(res, { room }, 'Room deactivated');

@@ -95,8 +95,11 @@ exports.checkIn = async (req, res, next) => {
         if (ticket.status === 'used') {
             return sendError(res, 'Ve da duoc su dung.', 422);
         }
-        if (ticket.status === 'cancelled') {
-            return sendError(res, 'Ve da bi huy.', 422);
+        if (ticket.status === 'cancelled' || ticket.status === 'expired') {
+            return sendError(res, 'Vé đã bị hủy hoặc hết hạn.', 422);
+        }
+        if (ticket.showtime?.status === 'cancelled') {
+            return sendError(res, 'Suất chiếu của vé này đã bị hủy.', 422);
         }
 
         ticket.status = 'used';

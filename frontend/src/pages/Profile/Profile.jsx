@@ -58,7 +58,7 @@ const Profile = () => {
         try {
             const response = await api.get('/bookings/my');
             setBookings(response?.data?.bookings || []);
-        } catch (err) {
+        } catch {
             setBookings([]);
         } finally {
             setLoading(false);
@@ -107,7 +107,7 @@ const Profile = () => {
                     ...prev,
                     [bookingId]: response?.data?.tickets || []
                 }));
-            } catch (err) {
+            } catch {
                 setTicketMap((prev) => ({ ...prev, [bookingId]: [] }));
             }
         }
@@ -160,7 +160,7 @@ const Profile = () => {
 </head>
 <body>
     <main class="ticket">
-        <p class="muted">Lotte Cinema</p>
+        <p class="muted">CinemaMAX</p>
         <h1>${escapeHtml(movieTitle)}</h1>
         <p class="muted">Mã đơn hàng: ${escapeHtml(booking.bookingCode)}</p>
         <div class="qr-code"><strong>Mã QR quét vé:</strong><br />${escapeHtml(ticket.qrCode)}</div>

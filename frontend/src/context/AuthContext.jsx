@@ -7,8 +7,13 @@ export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(() => {
-        const storedUser = localStorage.getItem('user');
-        return storedUser ? JSON.parse(storedUser) : null;
+        try {
+            const storedUser = localStorage.getItem('user');
+            return storedUser ? JSON.parse(storedUser) : null;
+        } catch {
+            localStorage.removeItem('user');
+            return null;
+        }
     });
     const [token, setToken] = useState(() => localStorage.getItem('token') || null);
     const [loading, setLoading] = useState(true);
@@ -19,6 +24,13 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
     };
+
+    // API trả về 401 (token hết hạn) -> đăng xuất ngay để UI cập nhật
+    useEffect(() => {
+        const handleUnauthorized = () => logout();
+        window.addEventListener('auth:unauthorized', handleUnauthorized);
+        return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    }, []);
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -34,7 +46,7 @@ export const AuthProvider = ({ children }) => {
                 if (currentUser) {
                     localStorage.setItem('user', JSON.stringify(currentUser));
                 }
-            } catch (error) {
+            } catch {
                 logout();
             } finally {
                 setLoading(false);

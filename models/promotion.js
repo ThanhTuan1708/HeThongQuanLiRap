@@ -73,4 +73,17 @@ const promotionSchema = new mongoose.Schema({
     timestamps: true
 });
 
+// Ràng buộc dữ liệu khuyến mãi
+promotionSchema.pre('validate', function () {
+    if (this.discountValue < 0) {
+        this.invalidate('discountValue', 'Giá trị giảm không được âm.');
+    }
+    if (this.discountType === 'percent' && this.discountValue > 100) {
+        this.invalidate('discountValue', 'Giảm theo phần trăm không được vượt quá 100%.');
+    }
+    if (this.validFrom && this.validTo && this.validTo < this.validFrom) {
+        this.invalidate('validTo', 'Ngày kết thúc phải sau ngày bắt đầu.');
+    }
+});
+
 module.exports = mongoose.model('Promotion', promotionSchema);

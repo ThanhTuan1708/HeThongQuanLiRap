@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3000/api/v1',
+    timeout: 15000,
     headers: {
         'Content-Type': 'application/json'
     }
@@ -27,18 +28,17 @@ api.interceptors.response.use(
         return response.data;
     },
     (error) => {
-        // Nếu server trả về lỗi 401 (Hết hạn token)
-        if (error.response && error.response.status === 401) {
+        // Token hết hạn / không hợp lệ -> báo cho AuthContext đăng xuất
+        if (error.response && error.response.status === 401 && localStorage.getItem('token')) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
-            // Có thể redirect về login ở đây nếu cần, 
-            // nhưng thường để màn hình hiện tại handle hoặc reload
-            // window.location.href = '/login';
+            window.dispatchEvent(new Event('auth:unauthorized'));
         }
-        
+
         // Trả về error object có struct dễ dùng
         const customError = {
-            message: error.response?.data?.message || 'Có lỗi xảy ra, vui lòng thử lại',
+            message: error.response?.data?.message
+                || (error.response ? 'Có lỗi xảy ra, vui lòng thử lại' : 'Không kết nối được máy chủ, vui lòng kiểm tra mạng.'),
             errors: error.response?.data?.errors || [],
             status: error.response?.status
         };

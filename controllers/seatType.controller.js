@@ -29,7 +29,7 @@ exports.updateSeatType = async (req, res, next) => {
         const seatType = await SeatType.findByIdAndUpdate(
             req.params.seatTypeId,
             req.body,
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
         if (!seatType) return sendError(res, 'Loại ghế không tồn tại.', 404);
         sendSuccess(res, { seatType }, 'SeatType updated');
@@ -44,7 +44,7 @@ exports.deleteSeatType = async (req, res, next) => {
         const seatType = await SeatType.findByIdAndUpdate(
             req.params.seatTypeId,
             { isActive: false },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!seatType) return sendError(res, 'Loại ghế không tồn tại.', 404);
         sendSuccess(res, { seatType }, 'SeatType deactivated');

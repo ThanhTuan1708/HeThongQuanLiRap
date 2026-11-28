@@ -38,7 +38,7 @@ export const CartProvider = ({ children }) => {
         return () => clearInterval(interval);
     }, [isAuthenticated]);
 
-    const addToCart = async (showtimeId, seatCodes) => {
+    const addToCart = async () => {
         // Gọi api tạo booking ở component ngoài rồi gọi fetchCart để sync
         await fetchCart();
     };

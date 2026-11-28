@@ -1,5 +1,5 @@
 const errorHandler = (err, req, res, next) => {
-    let statusCode = err.statusCode || 500;
+    let statusCode = err.statusCode || err.status || 500;
     let message = err.message || 'Internal Server Error';
     let errors = [];
 
@@ -16,15 +16,28 @@ const errorHandler = (err, req, res, next) => {
     // Mongoose duplicate key
     if (err.code === 11000) {
         statusCode = 409;
-        const field = Object.keys(err.keyValue)[0];
-        message = `Giá trị '${err.keyValue[field]}' đã tồn tại.`;
-        errors = [{ field, message }];
+        const field = Object.keys(err.keyValue || {})[0];
+        message = field
+            ? `Giá trị '${err.keyValue[field]}' đã tồn tại.`
+            : 'Dữ liệu bị trùng.';
+        if (field) errors = [{ field, message }];
     }
 
     // Mongoose CastError (invalid ObjectId)
     if (err.name === 'CastError') {
         statusCode = 400;
-        message = `Không tìm thấy resource với id: ${err.value}`;
+        message = `Giá trị không hợp lệ cho trường '${err.path}'.`;
+    }
+
+    // JSON body sai cú pháp
+    if (err.type === 'entity.parse.failed') {
+        statusCode = 400;
+        message = 'Dữ liệu JSON không hợp lệ.';
+    }
+
+    if (err.type === 'entity.too.large') {
+        statusCode = 413;
+        message = 'Dữ liệu gửi lên quá lớn.';
     }
 
     // JWT errors
@@ -38,7 +51,13 @@ const errorHandler = (err, req, res, next) => {
         message = 'Token đã hết hạn.';
     }
 
-    console.error('Error:', err);
+    if (statusCode >= 500) {
+        console.error('Error:', err);
+        // Không lộ chi tiết lỗi nội bộ ra ngoài khi chạy production
+        if (process.env.NODE_ENV === 'production') {
+            message = 'Lỗi máy chủ, vui lòng thử lại sau.';
+        }
+    }
 
     res.status(statusCode).json({
         success: false,

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, MapPin, Star } from 'lucide-react';
 import api from '../../api/axios';
+import { getUpcomingDateKeys, parseDateKey, toLocalDateKey } from '../../utils/date';
 import './MovieDetail.css';
 
 const MovieDetail = () => {
@@ -10,15 +11,11 @@ const MovieDetail = () => {
     const [showtimes, setShowtimes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const [selectedDate, setSelectedDate] = useState(() => toLocalDateKey());
     const [selectedFormat, setSelectedFormat] = useState('all');
     const [selectedTimeOfDay, setSelectedTimeOfDay] = useState('all');
     const dates = useMemo(() => (
-        Array.from({ length: 7 }).map((_, index) => {
-            const date = new Date();
-            date.setDate(date.getDate() + index);
-            return date.toISOString().split('T')[0];
-        })
+        getUpcomingDateKeys(7)
     ), []);
 
     useEffect(() => {
@@ -26,12 +23,12 @@ const MovieDetail = () => {
             try {
                 const [movieResponse, showtimeResponse] = await Promise.all([
                     api.get(`/movies/${movieId}`),
-                    api.get(`/showtimes?movieId=${movieId}`)
+                    api.get(`/showtimes?movieId=${movieId}&upcoming=true`)
                 ]);
 
                 setMovie(movieResponse.data?.movie || null);
                 setShowtimes(showtimeResponse.data?.showtimes || []);
-            } catch (err) {
+            } catch {
                 setError('Lỗi khi tải thông tin phim. Vui lòng quay lại sau.');
             } finally {
                 setLoading(false);
@@ -42,7 +39,7 @@ const MovieDetail = () => {
     }, [movieId]);
 
     const filteredShowtimes = showtimes.filter((showtime) => {
-        const showtimeDate = new Date(showtime.startTime).toISOString().split('T')[0];
+        const showtimeDate = toLocalDateKey(showtime.startTime);
         if (showtimeDate !== selectedDate) return false;
 
         if (selectedFormat !== 'all') {
@@ -78,7 +75,7 @@ const MovieDetail = () => {
     }, {});
 
     const formatDateTab = (dateString) => {
-        const date = new Date(dateString);
+        const date = parseDateKey(dateString);
         const weekdays = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
         const isToday = date.toDateString() === new Date().toDateString();
 

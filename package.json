@@ -1,13 +1,16 @@
 {
   "name": "hethongquanlirap",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Hệ thống quản lý rạp chiếu phim - API (Express + MongoDB)",
+  "main": "app.js",
   "scripts": {
     "start": "node app.js",
+    "dev": "node --watch app.js",
     "seed": "node seed.js",
     "sync:movies": "node syncMovies.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "sync:promotions": "node syncCinemaPromotion.js",
+    "cleanup": "node cleanup.js",
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "keywords": [],
   "author": "",
@@ -18,8 +21,13 @@
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "express-validator": "^7.3.1",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.3.1"
+    "mongoose": "^9.13.1"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
